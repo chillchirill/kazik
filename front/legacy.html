@@ -1,0 +1,229 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+<script type="module">
+  import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.11.0/+esm";
+
+  let CONTRACT_ADDRESS;
+  let CONTRACT_ABI;
+
+  try {
+    //should be changed if name of smartcontract is diferent from MyToken
+    const response = await fetch('./Auction.json');
+  
+    if (!response.ok) {
+      throw new Error(`Loading error: ${response.status} ${response.statusText}`);
+    }
+  
+    const artifact = await response.json();
+  
+    if (!artifact.abi) {
+      throw new Error("ABI not found");
+    }
+
+    CONTRACT_ABI = artifact.abi;
+  } catch (error) {
+    console.error("Error in ABI:", error.message);
+  }
+  try {
+    //should be changed if name of smartcontract is diferent from MyToken
+    const response = await fetch('./Auction-address.json');
+  
+    if (!response.ok) {
+      throw new Error(`Loading error: ${response.status} ${response.statusText}`);
+    }
+  
+    const artifact = await response.json();
+  
+    if (!artifact.address) {
+      throw new Error("Address not found");
+    }
+  
+    CONTRACT_ADDRESS = artifact.address;
+  } catch (error) {
+    console.error("Address in ABI:", error.message);
+  }
+  console.log(CONTRACT_ADDRESS, CONTRACT_ABI)
+  let provider;
+  let signer;
+  let contract;
+  let currentAccount;
+
+  async function connectWallet() {
+    if (typeof window.ethereum === 'undefined') {
+      alert("Install MetaMask!");
+      return;
+    }
+
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      currentAccount = accounts[0];
+
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+      console.log("Conected to MetaMask:", currentAccount);
+    } catch (error) {
+      console.error("Error in conection:", error);
+    }
+  }
+
+  //handling the wallet change event
+  window.ethereum?.on('accountsChanged', async (accounts) => {
+    if (accounts.length === 0) {
+      console.log("Wallet disabled");
+      currentAccount = null;
+      return;
+    }
+
+    currentAccount = accounts[0];
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer = await provider.getSigner();
+    signer = await provider.getSigner();
+    contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+    console.log("Acount changed to:", currentAccount);
+  });
+
+  //Обробка зміни мережі
+  window.ethereum?.on('chainChanged', () => {
+    console.warn("Network changed reloading");
+    window.location.reload();
+  });
+
+
+  /*methodName - string
+  example 
+  contractMethod("getValue")
+  .then(value => {
+    //code with returned value
+  })
+  
+  
+  */
+// async function contractMethod(methodName) {
+//   if (!contract) {
+//     contract = await connectWallet();
+//     if (!contract) return null;
+//   }
+
+//   try {
+//     const result = await contract[methodName]();
+//     return result;
+//   } catch (error) {
+//     console.error(`Error with method ${methodName}:`, error);
+//     return null;
+//   }
+// }
+
+async function createOrganization() {
+    //input if you need value
+  const text = document.getElementById("createOrg").value;
+  if (!contract) {
+    contract = await connectWallet();
+  }
+  let tx, reason;
+  try {
+    //change to name of function in solidity, give all required parameters for solidity function
+    tx = await contract.createOrganization(text);
+  } catch (error) {
+    reason = error.reason;
+  }
+  if(tx !== undefined){
+    //code if successfull used solidity function
+
+  } else if(reason) {
+    //code if action in solidity not allowed
+
+  } else {
+    console.log("network error")
+  }
+  console.log(tx);
+//   await getLiquidityEvents();
+}
+//  function vote(uint256 courseId, bool support)
+async function vote() {
+    //input if you need value
+  const text = document.getElementById("createOrg").value;
+  if (!contract) {
+    contract = await connectWallet();
+  }
+  let tx, reason;
+  try {
+    //change to name of function in solidity, give all required parameters for solidity function
+    tx = await contract.vote();
+  } catch (error) {
+    reason = error.reason;
+  }
+  if(tx !== undefined){
+    //code if successfull used solidity function
+
+  } else if(reason) {
+    //code if action in solidity not allowed
+
+  } else {
+    console.log("network error")
+  }
+  console.log(tx);
+//   await getLiquidityEvents();
+}
+
+async function getLiquidityEvents() {
+    //address for selection by address
+    const _address = await signer.getAddress();
+    //name of event in solidity and indexed value(s)
+    const eventFilter = contract.filters.OrganizationRegistered(_address);
+    const fromBlock = 0;
+    const toBlock = 'latest';
+    const events = await contract.queryFilter(eventFilter, fromBlock, toBlock);
+    console.log(events)
+    
+    for (const evt of events) {
+        //change to variabels names in solidity
+        const { orgAddress, name } = evt.args;
+
+         console.log(orgAddress);
+         console.log(name);
+    }
+}
+
+
+
+
+//event Voted(address indexed voter, uint256 indexed courseId, bool support, uint256 weight);
+async function Voted() {
+    //address for selection by address
+    const _address = await signer.getAddress();
+    //name of event in solidity and indexed value(s)
+    const eventFilter = contract.filters.Voted();
+    const fromBlock = 0;
+    const toBlock = 'latest';
+    const events = await contract.queryFilter(eventFilter, fromBlock, toBlock);
+    console.log(events)
+    
+    for (const evt of events) {
+        //change to variabels names in solidity
+        const { voter, courseId, support, weight} = evt.args;
+
+         console.log(orgAddress);
+         console.log(name);
+    }
+}
+
+getLiquidityEvents();
+  //Export functions for HTML
+  window.connectWallet = connectWallet;
+  window.createOrganization = createOrganization;
+</script>
+<button onclick="connectWallet()">connectWallet</button>
+<input type="text" name="ok" id="createOrg">
+<button onclick="createOrganization()">createOrganization</button>
+
+
+
+</body>
+</html>

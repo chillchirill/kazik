@@ -1,0 +1,94 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="game-item">
+        <div class="game-row game-row-main">
+          <div class="game-block bank-block">
+            <span class="block-label">Bank:</span>
+            <span class="block-value">1000</span>
+          </div>
+          <!-- time-block  -->
+          <div class="game-block number-block">
+            <span class="block-label">Час:</span>
+            <span class="block-value">01:23:45</span>
+          </div>
+          <div class="game-block number-block">
+            <span class="block-label">№</span>
+            <span class="block-value">7</span>
+          </div>
+        </div>
+        <div class="game-row game-row-amount">
+          <div class="game-block last-amount-block">
+            <span class="block-label">Last Amount:</span>
+            <span class="block-value">50</span>
+          </div>
+          <div class="game-block min-increase-block">
+            <span class="block-label">Min increase:</span>
+            <span class="block-value">5</span>
+          </div>
+        </div>
+        <div class="game-row game-row-minbet">
+          <div class="game-block min-bet-block">
+            <span class="block-label">Minimal bet:</span>
+            <span class="block-value">10</span>
+          </div>
+          <div class="game-block period-block">
+            <span class="block-label">Period:</span>
+            <span class="block-value">00:00:00</span>
+          </div>
+        </div>
+        <div class="item-actions">
+          <button class="btn more-info">Більше про</button>
+          <button class="btn bet-min">Bet on minimum</button>
+        </div>
+        <div class="pay-row">
+          <select class="currency-select">
+            <option value="wei" selected>wei</option>
+            <option value="gwei">gwei</option>
+            <option value="eth">eth</option>
+            <option value="$">$</option>
+          </select>
+          <input class="pay-input" type="text" placeholder="Enter amount...">
+          <button class="btn pay-btn">Pay</button>
+        </div>
+        <div class="game-row game-row-minbet">
+            <div class="transactions-section">
+          <h3 class="transactions-title">Транзакції</h3>
+          <div class="transactions-list">
+            <div class="transaction-item">
+              <div class="transaction-address">0x742d35Cc6634C0532925a3b8D4C9db96C4b4d8b6</div>
+              <div class="transaction-amount">1.23456789 × 10⁻⁴ ETH</div>
+              <div class="transaction-time">15.12.2024 14:30:25</div>
+            </div>
+            <div class="transaction-item">
+              <div class="transaction-address">0x8ba1f109551bD432803012645Hac136c772c3</div>
+              <div class="transaction-amount">7.54321098 × 10⁻⁵ ETH</div>
+              <div class="transaction-time">14.12.2024 16:45:12</div>
+            </div>
+            <div class="transaction-item">
+              <div class="transaction-address">0x1234567890abcdef1234567890abcdef12345678</div>
+              <div class="transaction-amount">2.00123456 × 10⁻⁴ ETH</div>
+              <div class="transaction-time">13.12.2024 09:20:38</div>
+            </div>
+            <div class="transaction-item">
+              <div class="transaction-address">0xabcdef1234567890abcdef1234567890abcdef12</div>
+              <div class="transaction-amount">5.98765432 × 10⁻⁵ ETH</div>
+              <div class="transaction-time">12.12.2024 22:15:47</div>
+            </div>
+            <div class="transaction-item">
+              <div class="transaction-address">0x9876543210fedcba9876543210fedcba98765432</div>
+              <div class="transaction-amount">3.45678901 × 10⁻⁴ ETH</div>
+              <div class="transaction-time">11.12.2024 11:05:33</div>
+            </div>
+          </div>
+        </div>
+        </div>z 
+        
+      </div>
+</body>
+</html>

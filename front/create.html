@@ -1,0 +1,44 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        
+    </style>
+</head>
+<body>
+    <div class="game-item" id="create-form">
+        <div class="game-row game-row-main">
+          <div class="game-block bank-block">
+            <span class="block-label">Bank:</span>
+            <span class="block-value">1000</span>
+          </div>
+          <!-- time-block  -->
+          
+          
+        </div>
+        <div class="game-row game-row-amount">
+          
+          <div class="game-block min-increase-block">
+            <span class="block-label">Min increase:</span>
+            <span class="block-value">5</span>
+          </div>
+        </div>
+        
+        
+        <div class="pay-row" style="margin: 0">
+          <select class="currency-select-create" style="margin-left: 0">
+            <option value="wei" selected="">wei</option>
+            <option value="gwei">gwei</option>
+            <option value="eth">eth</option>
+            <option value="$">$</option>
+          </select>
+          <input class="pay-input-create" type="text" placeholder="Enter amount..." style="margin-right: 0">
+          
+        </div>
+        <button class="btn pay-btn-create">Create game</button>
+    </div>
+</body>
+</html>

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Panel</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://c0f4f41c-2f55-4863-921b-sdk-docs.github.io/cdn/metamask-sdk.js"></script>
+  <script type="module">
+    const MMSDK = new MetaMaskSDK.MetaMaskSDK({
+      dappMetadata: {
+        name: "Example Pure JS Dapp",
+      },
+      // infuraAPIKey: "124b38a7cfc6467da777ed74cc20f8e3",
+    });
+    MMSDK.connect()
+    //import { ethers } from "https://cdn.jsdelivr.net/npm/ethers@6.11.0/+esm";
+    const { ethers } = await import("https://cdn.jsdelivr.net/npm/ethers@6.11.0/+esm");
+    // const {ethers} = require("hardhat")
+    console.log(ethers.parseEther("0.01"))
+    console.log('22222')
+    let CONTRACT_ADDRESS;
+    let CONTRACT_ABI;
+    let ethereum;
+    let provider;
+    let signer;
+    let contract;
+
+
+    const contractInitPromise = (async () => {
+      // try {
+        //should be changed if name of smartcontract is diferent from MyToken
+        {
+        const response = await fetch('./Auction.json');
+        
+        if (!response.ok) {
+          throw new Error(`Loading error: ${response.status} ${response.statusText}`);
+        }
+      
+        const artifact = await response.json();
+      
+        if (!artifact.abi) {
+          throw new Error("ABI not found");
+        }
+
+        CONTRACT_ABI = artifact.abi;
+        }
+      // } catch (error) {
+
+      //   console.error("Error in ABI:", error.message);
+      // }
+      // try {
+        //should be changed if name of smartcontract is diferent from MyToken
+        {
+        const response = await fetch('./Auction-address.json');
+        
+        if (!response.ok) {
+          throw new Error(`Loading error: ${response.status} ${response.statusText}`);
+        }
+      
+        const artifact = await response.json();
+      
+        if (!artifact.address) {
+          throw new Error("Address not found");
+        }
+      
+        CONTRACT_ADDRESS = artifact.address;
+        }
+      // } catch (error) {
+      //   console.error("Address in ABI:", error.message);
+      // }
+      console.log(CONTRACT_ADDRESS, CONTRACT_ABI)
+      ethereum = MMSDK.getProvider();
+      //переключити на localhost 31337 індекс hardhat
+      try {
+        await ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: "0x7a69" }], // 0x7a69 = 31337 у hex
+        });
+      } catch (switchError) {
+        // Якщо мережа ще не додана → додаємо
+        if (switchError.code === 4902) {
+          await ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [{
+              chainId: "0x7a69", // Hardhat localhost
+              chainName: "Hardhat Localhost",
+              nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
+              rpcUrls: ["http://127.0.0.1:8545"],
+            }],
+          });
+        }
+      }
+      // try {
+        await ethereum.request({ method: 'eth_requestAccounts' });
+        console.log("Connected!");
+      // } catch(err) {
+      //   console.log(err);
+      // }
+      
+      provider = new ethers.BrowserProvider(ethereum);
+
+      signer = await provider.getSigner();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+    })();
+    contractInitPromise.catch(() => {
+      alert("First login in metamask then reload the page")
+    })
+
+
+    /*
+    contractInitPromise
+    .then(() => console.log("promise 1111"))
+    .catch(() => console.log("promise 2222"));
+    contractInitPromise
+    .then(() => console.log("promise33333"))
+    */
+
+    // Забороняємо Enter
+    const createIncrease = document.getElementById("create-increase");
+    createIncrease.addEventListener('keydown', e => {
+      if (e.key === 'Enter') e.preventDefault();
+    });
+    createIncrease.addEventListener('blur', () => {
+      if (createIncrease.textContent.trim() === '') {
+        createIncrease.textContent = '0';
+      }
+    });
+
+    function isNaturalNumberNoLeadingZeros(str) {
+      return str === "0" || /^[1-9][0-9]*$/.test(str);
+    }
+    function isNumberNoLeadingZeros(str) {
+      return (
+          str === "0" ||                        // просто нуль
+          /^[1-9][0-9]*$/.test(str) ||          // цілі числа без провідних нулів
+          /^[1-9][0-9]*\.[0-9]+$/.test(str) || // дробові числа >1
+          /^0\.[0-9]+$/.test(str)               // дробові числа <1
+      );
+    } 
+    //this function use ethCurrency
+    function toWei(value, type) {
+      switch (type) {
+        case "$":
+          return BigInt(Math.floor((value/ethCurrency)*(10**18)));
+        case "ether":
+          return BigInt(Math.floor((value)*(10**18)));
+        case "eth":
+          return BigInt(Math.floor((value)*(10**18)));
+        case "gwei":
+          return BigInt(Math.floor((value)*(10**9)));
+        case "wei":
+          return BigInt(Math.floor(value));
+        default:
+          alert("incorrect type of currency")
+          return 0n;
+          break;
+      }
+    }
+    var ethCurrency;
+
+    fetch('https://api.binance.com/api/v3/ticker/price?symbol=ETHUSDT')
+    .then(r => r.json())
+    .then(data => ethCurrency = data.price);
+
+
+    // async function getGames(start, end) {
+    //    return await contract.getGames(start, end);
+    // }
+    window.getMoney = function(id) {
+        contractInitPromise.then(async() => {
+          try {
+            let res = await contract.getMoney(id);
+            alert(`successfully withdrawn funds from ${id}`);
+          } catch(res) {
+            if(res.reason) {
+              alert(res.reason);
+            } else {
+              console.log("cannot get money")
+            }
+          }
+        })
+    }
+    window.betOnMin = function(id) {
+      contractInitPromise.then(async() => {
+        // if()
+        //   try {
+        //     let res = await contract.getMoney(id);
+        //     alert(`successfully withdrawn funds from ${id}`);
+        //   } catch(res) {
+        //     if(res.reason) {
+        //       alert(res.reason);
+        //     } else {
+        //       console.log("cannot get money")
+        //     }
+        //   }
+        })
+    }
+    window.createGame = function(button) {
+      const form = button.parentElement;
+      let percent = form.querySelector("#create-increase").textContent.trim();
+      if(isNaturalNumberNoLeadingZeros(percent)) {
+        percent = Number(percent);
+      } else {
+        alert(`${percent} is not a correct form of minimal increase.\n Only natural numbers`);
+        return;
+      }
+      let [hours, minutes, seconds] = form.querySelector("#game-time").value.split(':').map(n => Number(n));
+      if(form.querySelector("#game-time").value == '') {
+        alert("unspecified period")
+        return;
+      }
+      
+      seconds += hours*3600+minutes*60;
+      let money = form.querySelector(".pay-input-create").value;
+
+
+
+      if(isNumberNoLeadingZeros(money)) {
+        //money = Number(money);
+      } else {
+        alert(`${money} is not a correct form of bet.\n`);
+        return;
+      }
+      //ALLWAYS REMEMBER NO EUROS or change code a lil bit
+      let currency = form.querySelector("#currency-create").value;
+      console.log(percent, seconds, money, currency)
+      contractInitPromise.then(async () => {
+        // console.log(contract)
+        let tx;
+        if(currency === '$' && ethCurrency === undefined) {
+          await fetch('https://api.binance.com/api/v3/ticker/price?symbol=ETHUSDT')
+              .then(r => r.json())
+              .then(data => ethCurrency = Number(data.price));
+        }
+        console.log(seconds, percent, toWei(Number(money), currency))
+        tx = await contract.createGame(
+          seconds, // duration 
+          percent, // minIncrease
+          {
+            value: toWei(Number(money), currency),
+            // value: "10000000000000000"
+            //може і не потрібне
+            gasLimit: 1200000n
+          }
+        );
+        
+        
+          
+        console.log("Transaction hash:", tx.hash);
+        let receipt = await tx.wait();
+        console.log("Transaction confirmed:", receipt);
+      })
+    }
+    function secondsToClock(sec) {
+      sec = Number(sec)*1000
+      return (new Date(sec).toLocaleString('en-GB',{timeZone:'UTC'})).split(" ")[1]
+    }
+    //num - BigInt wei
+    //cur - currency wei to format
+    function bigIntToFormat(num, cur) {
+      // const sup = {
+      //   "-": "⁻",
+      //   "0": "⁰",
+      //   "1": "¹",
+      //   "2": "²",
+      //   "3": "³",
+      //   "4": "⁴",
+      //   "5": "⁵",
+      //   "6": "⁶",
+      //   "7": "⁷",
+      //   "8": "⁸",
+      //   "9": "⁹"
+      // };
+      // function toSup(numSup){
+      //   let ansSup = '';
+      //   String(numSup).split('').forEach(value => {
+      //     ansSup+=sup[value];
+      //   });
+
+      //   return ansSup;
+      // }
+      function toSup(numSup){
+        return `<sup>${String(numSup)}</sup>`
+      }
+      let str = String(num);
+      let length = str.length;
+      switch(cur) {
+        case "wei":
+          str = str.slice(0, 9);
+          if(length > 9) {
+            length-=9;
+            return(str+" × 10"+toSup(length)+" wei")
+          } else {
+            return (str+" wei");
+          }
+        case "gwei":
+          str = str.slice(0, 9);
+          if(length > 9){
+            if(length > 18) {
+              length-=18;
+              return(str+" × 10"+toSup(length)+" gwei")
+            } else {
+              length-=9;
+              str = str.split('')
+              str.splice(length, 0, '.')
+              str = str.join('');
+              return (str+" gwei");
+            }
+          } else {
+            str = str.split('')
+            str.splice(1, 0, '.')
+            str = str.join('');
+            length-=10;
+            if(length === 0) {
+              return (str+" gwei");
+            } else {
+              return (str+" × 10"+toSup(length)+" gwei");
+            }
+          }
+        case "eth":
+          str = str.slice(0, 9);
+          if(length > 18) {
+            if(length > 27) {
+              length-=27;
+              return(str+" × 10"+toSup(length)+" eth")
+            } else {
+              length-=18;
+              str = str.split('')
+              str.splice(length, 0, '.')
+              str = str.join('');
+              return (str+" eth");
+            }
+          } else {
+            str = str.split('') 
+            str.splice(1, 0, '.')
+            str = str.join('');
+            length-=19;
+            if(length === 0) {
+              return (str+" eth");
+            } else {
+              return (str+" × 10"+toSup(length)+" eth");
+            }
+          }
+        case "$":
+          //ethCurrency should be defined
+          if(!ethCurrency) {
+            console.error("ethCurrency not defined")
+          }
+          let numberSup = (Number(num)/(10**18))*ethCurrency
+          return (new Intl.NumberFormat("de-DE", {
+            style: "currency",
+            currency: "USD",
+            // minimumFractionDigits: numberSup < 10 ? 2 : 0,
+            maximumFractionDigits: numberSup < 10 ? 6 : 2
+          }).format(numberSup));
+      }
+    }
+    /*
+    const gamesElements = {
+      arr: [],
+      map: new Map(),
+      elements,
+      visualizeInit: function(from, to) {
+        contractInitPromise.then(() => (async () => {
+        const [games, ids]= await contract.getGames(0, 15000);
+        for(let i = 0; i < games.length; i++){
+          const [last, lastAmount, lastTime, bank, time, minimalIncrease] = games[i];
+          const id = ids[i];
+          gamesInfo.push({
+            last, lastAmount, lastTime, bank, time, minimalIncrease, id
+          });
+          gamesIdInfo.set(id, {last, lastAmount, lastTime, bank, time, minimalIncrease});
+          const container = document.querySelector(".horizontal-container");
+          const elem = document.createElement("div");
+          elem.classList.add("game-item");
+          elem.id = String(id);
+          elem.innerHTML = `
+              <div class="game-row game-row-main">
+                <div class="game-block bank-block">
+                  <span class="block-label">Bank:</span>
+                  <span class="block-value">${bigIntToFormat(bank, currencyTop)}</span>
+                </div>
+                <div class="game-block number-block">
+                  <span class="block-label">Time:</span>
+                  <span class="block-value time"></span>
+                </div>
+                <div class="game-block number-block">
+                  <span class="block-label">№</span>
+                  <span class="block-value">${Number(id)}</span>
+                </div>
+              </div>
+              <div class="game-row game-row-amount">
+                <div class="game-block last-amount-block">
+                  <span class="block-label">Last Amount:</span>
+                  <span class="block-value">${bigIntToFormat(lastAmount, currencyTop)}</span>
+                </div>
+                <div class="game-block min-increase-block">
+                  <span class="block-label">Min increase:</span>
+                  <span class="block-value">${String(Number(minimalIncrease))+"%"}</span>
+                </div>
+              </div>
+              <div class="game-row game-row-minbet">
+                <div class="game-block min-bet-block">
+                  <span class="block-label">Minimal bet:</span>
+                  <span class="block-value">${bigIntToFormat(Math.floor(Number(lastAmount)*(1+Number(minimalIncrease)/100)), currencyTop)}</span>
+                </div>
+                <div class="game-block period-block">
+                  <span class="block-label">Period:</span>
+                  <span class="block-value">${secondsToClock(time)}</span>
+                </div>
+              </div>
+              <div class="item-actions">
+                <button class="btn more-info">Більше про</button>
+                <button class="btn bet-min">Bet on minimum</button>
+              </div>
+            `;
+            
+          container.appendChild(elem)
+          elementsGames = container.querySelectorAll('.time');
+          elementsGames.forEach((elemForEach, index) => {
+            let timeForEach = Number(gamesInfo[index].time) - (Math.floor(Date.now() / 1000)-Number(gamesInfo[index].lastTime)) 
+            if(timeForEach > 0) {
+              elemForEach.textContent = secondsToClock(timeForEach)
+            } else {
+              elemForEach.textContent = '00:00:00';
+              let btnGetMoney = elemForEach.parentNode.parentNode.parentNode.querySelector('.bet-min');
+              btnGetMoney.setAttribute('onclick', `getMoney(${gamesInfo[index].id})`);
+              btnGetMoney.innerText = "Get money";
+            }
+          })
+          console.log(elementsGames)
+        }
+          //можна видалити
+          for(const game of games) {
+            for(const item of game) {
+              console.log(item)
+            }
+            console.log("\n\n")
+          }
+        })()).then(() => {
+          setInterval(() => {
+            if(elementsGames) {
+                elementsGames.forEach((elemForEach, index) => {
+                let timeForEach = Number(gamesInfo[index].time) - (Math.floor(Date.now() / 1000)-Number(gamesInfo[index].lastTime)) 
+                if(timeForEach > 0) {
+                  elemForEach.textContent = secondsToClock(timeForEach)
+                } else {
+                  if(elemForEach.textContent !== '00:00:00') {
+                    elemForEach.textContent = '00:00:00';
+                    let btnGetMoney = elemForEach.parentNode.parentNode.parentNode.querySelector('.bet-min');
+                    btnGetMoney.setAttribute('onclick', `getMoney(${gamesInfo[index].id})`);
+                    btnGetMoney.innerText = "Get money";
+                  }
+                }
+              })
+            }
+          }, 1000);
+        })
+      }
+    }
+      */
+    let gamesInfo = [];
+    let gamesIdInfo = new Map();
+    let elementsGames;
+    // let start = 0, finish = 15000;
+    contractInitPromise.then(() => (async () => {
+    const [games, ids]= await contract.getGames(0, 15000);
+    for(let i = 0; i < games.length; i++){
+      const [last, lastAmount, lastTime, bank, time, minimalIncrease] = games[i];
+      const id = ids[i];
+      gamesInfo.push({
+        last, lastAmount, lastTime, bank, time, minimalIncrease, id
+      });
+      gamesIdInfo.set(id, {last, lastAmount, lastTime, bank, time, minimalIncrease});
+      const container = document.querySelector(".horizontal-container");
+      const elem = document.createElement("div");
+      elem.classList.add("game-item");
+      elem.id = String(id);
+      elem.innerHTML = `
+          <div class="game-row game-row-main">
+            <div class="game-block bank-block">
+              <span class="block-label">Bank:</span>
+              <span class="block-value">${bigIntToFormat(bank, currencyTop)}</span>
+            </div>
+            <div class="game-block number-block">
+              <span class="block-label">Time:</span>
+              <span class="block-value time"></span>
+            </div>
+            <div class="game-block number-block">
+              <span class="block-label">№</span>
+              <span class="block-value">${Number(id)}</span>
+            </div>
+          </div>
+          <div class="game-row game-row-amount">
+            <div class="game-block last-amount-block">
+              <span class="block-label">Last Amount:</span>
+              <span class="block-value">${bigIntToFormat(lastAmount, currencyTop)}</span>
+            </div>
+            <div class="game-block min-increase-block">
+              <span class="block-label">Min increase:</span>
+              <span class="block-value">${String(Number(minimalIncrease))+"%"}</span>
+            </div>
+          </div>
+          <div class="game-row game-row-minbet">
+            <div class="game-block min-bet-block">
+              <span class="block-label">Minimal bet:</span>
+              <span class="block-value">${bigIntToFormat(Math.floor(Number(lastAmount)*(1+Number(minimalIncrease)/100)), currencyTop)}</span>
+            </div>
+            <div class="game-block period-block">
+              <span class="block-label">Period:</span>
+              <span class="block-value">${secondsToClock(time)}</span>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn more-info">Більше про</button>
+            <button class="btn bet-min">Bet on minimum</button>
+          </div>
+        `;
+
+      container.appendChild(elem)
+      elementsGames = container.querySelectorAll('.time');
+      elementsGames.forEach((elemForEach, index) => {
+        let timeForEach = Number(gamesInfo[index].time) - (Math.floor(Date.now() / 1000)-Number(gamesInfo[index].lastTime)) 
+        if(timeForEach > 0) {
+          elemForEach.textContent = secondsToClock(timeForEach)
+        } else {
+          elemForEach.textContent = '00:00:00';
+          let btnGetMoney = elemForEach.parentNode.parentNode.parentNode.querySelector('.bet-min');
+          btnGetMoney.setAttribute('onclick', `getMoney(${gamesInfo[index].id})`);
+          btnGetMoney.innerText = "Get money";
+        }
+      })
+      console.log(elementsGames)
+    }
+      //можна видалити
+      for(const game of games) {
+        for(const item of game) {
+          console.log(item)
+        }
+        console.log("\n\n")
+      }
+    })()).then(() => {
+      setInterval(() => {
+        if(elementsGames) {
+            elementsGames.forEach((elemForEach, index) => {
+            let timeForEach = Number(gamesInfo[index].time) - (Math.floor(Date.now() / 1000)-Number(gamesInfo[index].lastTime)) 
+            if(timeForEach > 0) {
+              elemForEach.textContent = secondsToClock(timeForEach)
+            } else {
+              if(elemForEach.textContent !== '00:00:00') {
+                elemForEach.textContent = '00:00:00';
+                let btnGetMoney = elemForEach.parentNode.parentNode.parentNode.querySelector('.bet-min');
+                btnGetMoney.setAttribute('onclick', `getMoney(${gamesInfo[index].id})`);
+                btnGetMoney.innerText = "Get money";
+              }
+            }
+          })
+        }
+      }, 1000);
+    })
+
+    
+    function getRandomColor(alpha = 0.5) {
+      const r = Math.floor(Math.random() * 256);
+      const g = Math.floor(Math.random() * 256);
+      const b = Math.floor(Math.random() * 256);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    var currencyTop = "wei";
+    contractInitPromise.then(() => {
+      contract.on("GameStep", async (id, lastq, lastAmountq, lastTimqe, eventq) => {
+        if (lastq == 0x0000000000000000000000000000000000000000) {
+          document.getElementById(`${id}`).remove();
+          
+          return;
+        }
+        console.log('$')
+        const [last, lastAmount, lastTime, bank, time, minimalIncrease] = await contract.getGame(id)
+        const elemEvent = document.getElementById(String(id));
+        if(elemEvent) {
+          // elemEvent.querySelector(".last")
+          elemEvent.style.backgroundColor = getRandomColor(0.4);
+          elemEvent.innerHTML = `
+          <div class="game-row game-row-main">
+            <div class="game-block bank-block">
+              <span class="block-label">Bank:</span>
+              <span class="block-value">${bigIntToFormat(bank, currencyTop)}</span>
+            </div>
+            <div class="game-block number-block">
+              <span class="block-label">Time:</span>
+              <span class="block-value time"></span>
+            </div>
+            <div class="game-block number-block">
+              <span class="block-label">№</span>
+              <span class="block-value">${Number(id)}</span>
+            </div>
+          </div>
+          <div class="game-row game-row-amount">
+            <div class="game-block last-amount-block">
+              <span class="block-label">Last Amount:</span>
+              <span class="block-value">${bigIntToFormat(lastAmount, currencyTop)}</span>
+            </div>
+            <div class="game-block min-increase-block">
+              <span class="block-label">Min increase:</span>
+              <span class="block-value">${String(Number(minimalIncrease)) + "%"}</span>
+            </div>
+          </div>
+          <div class="game-row game-row-minbet">
+            <div class="game-block min-bet-block">
+              <span class="block-label">Minimal bet:</span>
+              <span class="block-value">${bigIntToFormat(Math.floor(Number(lastAmount) * (1 + Number(minimalIncrease) / 100)), currencyTop)}</span>
+            </div>
+            <div class="game-block period-block">
+              <span class="block-label">Period:</span>
+              <span class="block-value">${secondsToClock(time)}</span>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn more-info">Більше про</button>
+            <button class="btn bet-min">Bet on minimum</button>
+          </div>
+        `;
+        
+        } else {
+          const prevScrollY = window.scrollY;
+          const prevHeight = document.body.scrollHeight;
+          gamesInfo.unshift({
+            last, lastAmount, lastTime, bank, time, minimalIncrease, id
+          });
+          gamesIdInfo.set(id, {last, lastAmount, lastTime, bank, time, minimalIncrease})
+          const container = document.querySelector(".horizontal-container");
+          const elem = document.createElement("div");
+          elem.classList.add("game-item");
+          elem.id = String(id);
+          elem.innerHTML = `
+          <div class="game-row game-row-main">
+            <div class="game-block bank-block">
+              <span class="block-label">Bank:</span>
+              <span class="block-value">${bigIntToFormat(bank, currencyTop)}</span>
+            </div>
+            <div class="game-block number-block">
+              <span class="block-label">Time:</span>
+              <span class="block-value time"></span>
+            </div>
+            <div class="game-block number-block">
+              <span class="block-label">№</span>
+              <span class="block-value">${Number(id)}</span>
+            </div>
+          </div>
+          <div class="game-row game-row-amount">
+            <div class="game-block last-amount-block">
+              <span class="block-label">Last Amount:</span>
+              <span class="block-value">${bigIntToFormat(lastAmount, currencyTop)}</span>
+            </div>
+            <div class="game-block min-increase-block">
+              <span class="block-label">Min increase:</span>
+              <span class="block-value">${String(Number(minimalIncrease)) + "%"}</span>
+            </div>
+          </div>
+          <div class="game-row game-row-minbet">
+            <div class="game-block min-bet-block">
+              <span class="block-label">Minimal bet:</span>
+              <span class="block-value">${bigIntToFormat(Math.floor(Number(lastAmount) * (1 + Number(minimalIncrease) / 100)), currencyTop)}</span>
+            </div>
+            <div class="game-block period-block">
+              <span class="block-label">Period:</span>
+              <span class="block-value">${secondsToClock(time)}</span>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="btn more-info">Більше про</button>
+            <button class="btn bet-min">Bet on minimum</button>
+          </div>
+        `;
+          if (container.children.length > 1) {
+            container.insertBefore(elem, container.children[1]);
+          } else {
+            container.appendChild(elem);
+          }
+          const newHeight = document.body.scrollHeight;
+          const diff = newHeight - prevHeight;
+
+          if (prevScrollY > 0) {
+            window.scrollTo(0, prevScrollY + diff);
+          }
+          //REWRITE BUG воно тупо морозить роботу
+          elementsGames = container.querySelectorAll('.time');
+          // console.log(elementsGames)
+          // elementsGames = elem.querySelector('.time');
+          // elementsGames.forEach((elemForEach, index) => {
+          //   let timeForEach = Number(gamesInfo[index].time) - (Math.floor(Date.now() / 1000) - Number(gamesInfo[index].lastTime))
+          //   elemForEach.textContent = timeForEach > 0 ? secondsToClock(timeForEach) : '00:00:00';
+          // })
+        }
+        // console.log(gameInfoEvent)
+        // console.log("🔥 New GameStep!");
+        // console.log("Game ID:", gameId);
+        // console.log("Last player:", last);
+        // console.log("Amount:", lastAmount);
+        // console.log("Timestamp:", lastTime);
+        // console.log("Full event:", event);
+      });
+    })
+    
+  </script>
+</head>
+<body>
+  <div class="main-bg">
+    <div class="panel">
+      <div class="top-buttons">
+        <button class="btn create-game" id="create-form-btn">Create Game</button>
+        <button class="btn my-games">My Games</button>
+      </div>
+      <div class="editable-row">
+        <span class="editable-label">&lt;&lt;</span>
+        <input class="editable-number" type="number" value="10">
+        <span class="editable-label">-</span>
+        <input class="editable-number" type="number" value="20">
+        <span class="editable-label">&gt;&gt;</span>
+        <select class="currency-select" id="currency-top">
+          <option value="wei" selected>wei</option>
+          <option value="gwei">gwei</option>
+          <option value="eth">eth</option>
+          <option value="$">$</option>
+        </select>
+        <label class="finished-label">
+          finished games
+          <input type="checkbox" class="finished-checkbox">
+        </label>
+      </div>
+
+
+
+      <div class="horizontal-container">
+
+
+
+
+        <div class="game-item" id="create-form" style="display: none;">
+        <!-- <div class="game-row game-row-main">
+          <div class="game-block bank-block">
+            <span class="block-label">Bank:</span>
+            <span class="block-value">1000</span>
+          </div>
+        </div> -->
+        <div class="game-row game-row-amount">
+          
+          <div class="game-block min-increase-block">
+            <span class="block-label">Min increase:</span>
+            <span class="block-value" id="create-increase" contenteditable="true">5</span>
+            <span style="margin-left: -5px;" class="block-value">%</span>
+          </div>
+        </div>
+        <div class="game-row game-row-minbet">
+          <div class="game-block period-block">
+            <span class="block-label">Period:</span>
+            <input id="game-time" type="time" name="appointment-time" step="2" />
+          </div>
+        </div>
+        
+        <div class="pay-row" style="margin: 0">
+          <select class="currency-select-create" style="margin-left: 0" id="currency-create">
+            <option value="wei" selected="">wei</option>
+            <option value="gwei">gwei</option>
+            <option value="ether">eth</option>
+            <option value="$">$</option>
+          </select>
+          <input class="pay-input-create" type="text" placeholder="Enter amount..." style="margin-right: 0" >
+          
+        </div>
+          <button class="btn pay-btn-create" onclick="createGame(this)">Create game</button>
+        </div>
+
+
+
+        
+      </div>
+    </div>
+  </div>
+  <script>
+//даний скрипт лише для гарного розширення інпута
+function autoResizeInput(input) {
+  input.style.width = (input.value.length + 3) + 'ch';
+}
+window.onload = function() {
+  document.getElementById("currency-top").addEventListener("change", (event) => {
+    currencyTop = event.target.value;
+  });
+  document.getElementById('create-form-btn').addEventListener('click', () => {
+  const el = document.getElementById('create-form');
+  el.style.display = (el.style.display === 'none' || el.style.display === '') 
+    ? 'flex' 
+    : 'none';
+  })
+
+  document.querySelectorAll('.editable-number').forEach(input => {
+    autoResizeInput(input);
+    input.addEventListener('input', function() {
+      autoResizeInput(this);
+    });
+  });
+};
+</script>
+</body>
+</html> 
